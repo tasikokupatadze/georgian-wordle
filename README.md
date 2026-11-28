@@ -5,7 +5,7 @@ A Wordle-style word game in Georgian. Guess the five-letter Georgian word in sev
 - **Daily word:** everyone gets the same word each day, drawn from 442 common nouns and adjectives in their dictionary form. The English meaning is shown after each game.
 - **Practice mode:** the ↻ button starts an unlimited practice round.
 - **Keyboard:** the on-screen keyboard has all 33 Mkhedruli letters. On a computer you can type with a Georgian layout, or with Latin keys using the standard Georgian (KA) mapping (Shift + W R T S J Z C gives ჭ ღ თ შ ჟ ძ ჩ).
-- **Difficulty:** choose a level in the help menu.
+- **Difficulty:** choose a level with the switch under the title.
   - **Hard (რთული):** green letters must stay in place and yellow letters must be reused in every later guess. Shared results get a `*`.
   - **Expert (ექსპერტი):** the hard-mode rules, plus grey letters can't be used again and a yellow letter can't go back in the spot where it turned yellow. Only 5 guesses. Shared results get `**`.
   - You can only switch to a harder level before your first guess; switching to an easier one works any time.

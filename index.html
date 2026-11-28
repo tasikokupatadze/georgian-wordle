@@ -109,7 +109,7 @@ header h1 small { display: block; font-family: var(--font-ui); font-weight: 600;
 .key.absent { background: var(--absent); }
 .key:active { filter: brightness(.9); }
 
-.toast-zone { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 76px); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 30; }
+.toast-zone { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 140px); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 30; }
 .toast { background: var(--fg); color: var(--bg); font-weight: 600; padding: 10px 16px; border-radius: 6px; font-size: .92rem; transition: opacity .3s; }
 
 dialog {
@@ -146,7 +146,19 @@ dialog::backdrop { background: rgba(10, 8, 9, .55); }
 .btn.primary { background: var(--correct); color: var(--on-color); }
 .countdown { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .opt { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; line-height: 1.4; cursor: pointer; }
-.levels { display: flex; flex-direction: column; gap: 10px; }
+.levels { display: flex; flex-direction: column; gap: 8px; }
+.difficulty {
+  grid-column: 1 / -1; justify-self: center; display: inline-flex; gap: 2px; padding: 3px; margin-top: 8px;
+  background: var(--key); border-radius: 999px; max-width: 100%;
+}
+.difficulty input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
+.difficulty label {
+  padding: 5px 12px; border-radius: 999px; font-size: .78rem; font-weight: 600; color: var(--muted);
+  cursor: pointer; white-space: nowrap; transition: background .15s, color .15s;
+}
+.difficulty label:hover { color: var(--fg); }
+.difficulty input:checked + label { background: var(--surface); color: var(--wine); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+.difficulty input:focus-visible + label { outline: 2px solid var(--wine); outline-offset: 1px; }
 .row.locked .tile { opacity: .3; border-style: dashed; }
 .opt input { margin-top: 3px; accent-color: var(--correct); width: 16px; height: 16px; }
 
@@ -170,6 +182,11 @@ dialog::backdrop { background: rgba(10, 8, 9, .55); }
     <div class="hgroup right">
       <button class="icon-btn" id="btn-new" aria-label="ახალი სავარჯიშო სიტყვა"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
       <button class="icon-btn" id="btn-stats" aria-label="სტატისტიკა"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
+    </div>
+    <div class="difficulty" role="radiogroup" aria-label="სირთულე">
+      <input type="radio" name="level" value="0" id="lvl-0"><label for="lvl-0">ჩვეულებრივი</label>
+      <input type="radio" name="level" value="1" id="lvl-1"><label for="lvl-1">რთული</label>
+      <input type="radio" name="level" value="2" id="lvl-2"><label for="lvl-2">ექსპერტი</label>
     </div>
   </header>
   <div class="mode" id="mode"></div>
@@ -197,12 +214,12 @@ dialog::backdrop { background: rgba(10, 8, 9, .55); }
     <h3>პარამეტრები</h3>
     <label class="opt"><input type="checkbox" id="opt-strict"> <span>მხოლოდ ლექსიკონის სიტყვები<br><span class="en">Only accept real words as guesses, checked against about 19,500 five-letter Georgian words, including case forms. Turn this off to allow any five letters.</span></span></label>
     <h3>სირთულე</h3>
-    <div class="levels" role="radiogroup" aria-label="სირთულე">
-      <label class="opt"><input type="radio" name="level" value="0" id="lvl-0"> <span>ჩვეულებრივი<br><span class="en">Normal: any valid word, 7 guesses.</span></span></label>
-      <label class="opt"><input type="radio" name="level" value="1" id="lvl-1"> <span>რთული<br><span class="en">Hard: green letters must stay in place and yellow letters must be used in every later guess. 7 guesses.</span></span></label>
-      <label class="opt"><input type="radio" name="level" value="2" id="lvl-2"> <span>ექსპერტი<br><span class="en">Expert: the hard-mode rules, plus grey letters can't be used again and a yellow letter can't go back in the spot where it turned yellow. Only 5 guesses.</span></span></label>
+    <div class="levels">
+      <p class="en"><b>ჩვეულებრივი</b> (Normal): any valid word, 7 guesses.</p>
+      <p class="en"><b>რთული</b> (Hard): green letters must stay in place and yellow letters must be used in every later guess. 7 guesses.</p>
+      <p class="en"><b>ექსპერტი</b> (Expert): the hard-mode rules, plus grey letters can't be used again and a yellow letter can't go back in the spot where it turned yellow. Only 5 guesses.</p>
+      <p class="en">Pick a level with the switch under the title. You can only switch to a harder level before the first guess of a game; switching to an easier one works any time.</p>
     </div>
-    <p class="en">You can only switch to a harder level before the first guess of a game. Switching to an easier one works any time.</p>
     <p class="en">A new daily word appears at midnight, drawn from 442 common words in their dictionary form. The ↻ button starts an unlimited practice round.</p>
     <p class="en" style="font-size:.75rem">Guess dictionary: Georgian Hunspell word list by Gabriel Margiani, from word lists by Dato Bumbeishvili (MIT) and Kevin Scannell’s Crúbadán project (CC BY 4.0).</p>
   </div>
@@ -333,8 +350,8 @@ const WORDS=[["წიგნი","book"],["სახლი","house"],["ძაღ�
 
   function updateModeLine() {
     $('mode').innerHTML = state.mode === 'daily'
-      ? `დღის სიტყვა <b>№${state.day + 1}</b>${gameLevel() ? ` · <b style="color:var(--wine)">${LEVEL_NAMES[gameLevel()]}</b>` : ''}`
-      : `სავარჯიშო რაუნდი${gameLevel() ? ` · <b style="color:var(--wine)">${LEVEL_NAMES[gameLevel()]}</b>` : ''} · <a href="#" id="back-daily" style="color:var(--wine)">დღის სიტყვაზე დაბრუნება</a>`;
+      ? `დღის სიტყვა <b>№${state.day + 1}</b>`
+      : `სავარჯიშო რაუნდი · <a href="#" id="back-daily" style="color:var(--wine)">დღის სიტყვაზე დაბრუნება</a>`;
     const back = $('back-daily'); if (back) back.onclick = e => { e.preventDefault(); newGame('daily'); };
   }
 
