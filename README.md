@@ -7,6 +7,7 @@ A Wordle-style word game in Georgian. Guess the five-letter Georgian word in sev
 - **Keyboard:** the on-screen keyboard has all 33 Mkhedruli letters. On a computer you can type with a Georgian layout, or with Latin keys using the standard Georgian (KA) mapping (Shift + W R T S J Z C gives ჭ ღ თ შ ჟ ძ ჩ).
 - **Hard mode:** green letters must stay in place and yellow letters must be reused in every later guess. Turn it on in the help menu before your first guess; shared results get a `*`.
 - **Real-word check:** guesses are checked against about 19,500 five-letter Georgian words, including inflected forms like მელას ("to the fox"), so you can guess those even though they're never the answer. You can turn this off in the help menu.
+- **Theme:** the sun/moon button switches between light and dark. It follows your system setting until you pick one, and remembers your choice.
 - **Stats:** streaks and guess counts are saved in your browser, and you can copy a 🟩🟨⬛ result grid to share.
 
 ## Running it
