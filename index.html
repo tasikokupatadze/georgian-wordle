@@ -16,6 +16,7 @@ img{max-width:100%}
 :root {
   --bg: #eef0ed;
   --surface: #ffffff;
+  --tile: #ffffff;
   --fg: #1e2420;
   --muted: #687068;
   --line: #c9cec7;
@@ -23,18 +24,18 @@ img{max-width:100%}
   --wine: #7d1d3a;
   --correct: #4c7a3b;   /* vine leaf */
   --present: #c79a1e;   /* churchkhela amber */
-  --absent: #7c837c;
+  --absent: #4f5650;
   --on-color: #ffffff;
   --font-display: "Noto Serif Georgian", "Sylfaen", serif;
   --font-ui: "Noto Sans Georgian", "Sylfaen", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #161314; --surface: #221d1f; --fg: #ece8e9; --muted: #9c9497; --line: #3d3538; --key: #4a4245;
-  --wine: #e07a96; --correct: #568a43; --present: #b88f1c; --absent: #3d3739; color-scheme: dark;
+  --bg: #161314; --surface: #221d1f; --fg: #ece8e9; --muted: #9c9497; --line: #3d3538; --key: #5a5256;
+  --wine: #e07a96; --correct: #568a43; --present: #b88f1c; --absent: #342e31; --tile: #161314; color-scheme: dark;
 }}
 :root[data-theme="dark"] {
-  --bg: #161314; --surface: #221d1f; --fg: #ece8e9; --muted: #9c9497; --line: #3d3538; --key: #4a4245;
-  --wine: #e07a96; --correct: #568a43; --present: #b88f1c; --absent: #3d3739; color-scheme: dark;
+  --bg: #161314; --surface: #221d1f; --fg: #ece8e9; --muted: #9c9497; --line: #3d3538; --key: #5a5256;
+  --wine: #e07a96; --correct: #568a43; --present: #b88f1c; --absent: #342e31; --tile: #161314; color-scheme: dark;
 }
 html, body { height: 100%; }
 body {
@@ -81,7 +82,7 @@ header h1 small { display: block; font-family: var(--font-ui); font-weight: 600;
 .tile {
   border: 2px solid var(--line); display: grid; place-items: center;
   font-weight: 800; font-size: clamp(1.4rem, 5.5vh, 2.1rem); line-height: 1; user-select: none;
-  background: var(--surface); color: var(--fg); border-radius: 3px; min-height: 0;
+  background: var(--tile); color: var(--fg); border-radius: 3px; min-height: 0;
 }
 .tile.filled { border-color: var(--muted); animation: pop .1s; }
 .tile.correct, .tile.present, .tile.absent { color: var(--on-color); border-color: transparent; }
