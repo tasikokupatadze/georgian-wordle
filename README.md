@@ -2,11 +2,11 @@
 
 A Wordle-style word game in Georgian. Guess the five-letter Georgian word in seven tries.
 
-- **Daily word:** everyone gets the same word each day, drawn from 677 words: common nouns and adjectives, plus nouns in the dative, ergative, genitive and instrumental cases (like მელას, "to the fox"). After each game you see the English meaning and, for case forms, the case and the base word.
+- **Daily word:** everyone gets the same word each day, drawn from 442 common nouns and adjectives in their dictionary form. The English meaning is shown after each game.
 - **Practice mode:** the ↻ button starts an unlimited practice round.
 - **Keyboard:** the on-screen keyboard has all 33 Mkhedruli letters. On a computer you can type with a Georgian layout, or with Latin keys using the standard Georgian (KA) mapping (Shift + W R T S J Z C gives ჭ ღ თ შ ჟ ძ ჩ).
 - **Hard mode:** green letters must stay in place and yellow letters must be reused in every later guess. Turn it on in the help menu before your first guess; shared results get a `*`.
-- **Real-word check:** guesses are checked against about 19,500 five-letter Georgian words, including inflected forms. You can turn this off in the help menu.
+- **Real-word check:** guesses are checked against about 19,500 five-letter Georgian words, including inflected forms like მელას ("to the fox"), so you can guess those even though they're never the answer. You can turn this off in the help menu.
 - **Stats:** streaks and guess counts are saved in your browser, and you can copy a 🟩🟨⬛ result grid to share.
 
 ## Running it
