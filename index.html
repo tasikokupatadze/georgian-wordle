@@ -146,6 +146,8 @@ dialog::backdrop { background: rgba(10, 8, 9, .55); }
 .btn.primary { background: var(--correct); color: var(--on-color); }
 .countdown { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .opt { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; line-height: 1.4; cursor: pointer; }
+.levels { display: flex; flex-direction: column; gap: 10px; }
+.row.locked .tile { opacity: .3; border-style: dashed; }
 .opt input { margin-top: 3px; accent-color: var(--correct); width: 16px; height: 16px; }
 
 @keyframes pop { 50% { transform: scale(1.1); } }
@@ -194,7 +196,13 @@ dialog::backdrop { background: rgba(10, 8, 9, .55); }
     <p class="en">Type with a Georgian layout, or with Latin keys: the small letter on each key is its standard Georgian (KA) mapping. Shift + W R T S J Z C gives ჭ ღ თ შ ჟ ძ ჩ.</p>
     <h3>პარამეტრები</h3>
     <label class="opt"><input type="checkbox" id="opt-strict"> <span>მხოლოდ ლექსიკონის სიტყვები<br><span class="en">Only accept real words as guesses, checked against about 19,500 five-letter Georgian words, including case forms. Turn this off to allow any five letters.</span></span></label>
-    <label class="opt"><input type="checkbox" id="opt-hard"> <span>რთული რეჟიმი<br><span class="en">Hard mode: green letters must stay in place and yellow letters must be used in every later guess. It can only be turned on before the first guess of a game.</span></span></label>
+    <h3>სირთულე</h3>
+    <div class="levels" role="radiogroup" aria-label="სირთულე">
+      <label class="opt"><input type="radio" name="level" value="0" id="lvl-0"> <span>ჩვეულებრივი<br><span class="en">Normal: any valid word, 7 guesses.</span></span></label>
+      <label class="opt"><input type="radio" name="level" value="1" id="lvl-1"> <span>რთული<br><span class="en">Hard: green letters must stay in place and yellow letters must be used in every later guess. 7 guesses.</span></span></label>
+      <label class="opt"><input type="radio" name="level" value="2" id="lvl-2"> <span>ექსპერტი<br><span class="en">Expert: the hard-mode rules, plus grey letters can't be used again and a yellow letter can't go back in the spot where it turned yellow. Only 5 guesses.</span></span></label>
+    </div>
+    <p class="en">You can only switch to a harder level before the first guess of a game. Switching to an easier one works any time.</p>
     <p class="en">A new daily word appears at midnight, drawn from 442 common words in their dictionary form. The ↻ button starts an unlimited practice round.</p>
     <p class="en" style="font-size:.75rem">Guess dictionary: Georgian Hunspell word list by Gabriel Margiani, from word lists by Dato Bumbeishvili (MIT) and Kevin Scannell’s Crúbadán project (CC BY 4.0).</p>
   </div>
@@ -272,7 +280,11 @@ const WORDS=[["წიგნი","book"],["სახლი","house"],["ძაღ�
   let current = '';
   let busy = false;
   let strict = store.get('dictCheck', true);
-  let hard = store.get('hard', false);
+  let level = store.get('level', store.get('hard', false) ? 1 : 0);
+  const LEVEL_NAMES = ['', 'რთული რეჟიმი', 'ექსპერტის რეჟიმი'];
+  // level of the current game: fixed at the first guess (it can only go down afterwards)
+  const gameLevel = () => state.guesses.length ? (state.level ?? (state.hard ? 1 : 0)) : level;
+  const maxTries = () => gameLevel() === 2 ? 5 : TRIES;
 
   const $ = id => document.getElementById(id);
   const boardEl = $('board'), kbEl = $('keyboard');
@@ -321,8 +333,8 @@ const WORDS=[["წიგნი","book"],["სახლი","house"],["ძაღ�
 
   function updateModeLine() {
     $('mode').innerHTML = state.mode === 'daily'
-      ? `დღის სიტყვა <b>№${state.day + 1}</b>${hard ? ' · <b style="color:var(--wine)">რთული რეჟიმი</b>' : ''}`
-      : `სავარჯიშო რაუნდი${hard ? ' · <b style="color:var(--wine)">რთული</b>' : ''} · <a href="#" id="back-daily" style="color:var(--wine)">დღის სიტყვაზე დაბრუნება</a>`;
+      ? `დღის სიტყვა <b>№${state.day + 1}</b>${gameLevel() ? ` · <b style="color:var(--wine)">${LEVEL_NAMES[gameLevel()]}</b>` : ''}`
+      : `სავარჯიშო რაუნდი${gameLevel() ? ` · <b style="color:var(--wine)">${LEVEL_NAMES[gameLevel()]}</b>` : ''} · <a href="#" id="back-daily" style="color:var(--wine)">დღის სიტყვაზე დაბრუნება</a>`;
     const back = $('back-daily'); if (back) back.onclick = e => { e.preventDefault(); newGame('daily'); };
   }
 
@@ -331,7 +343,7 @@ const WORDS=[["წიგნი","book"],["სახლი","house"],["ძაღ�
     for (let r = 0; r < TRIES; r++) {
       const tiles = rows[r].children, g = state.guesses[r];
       const res = g ? score(g, state.answer) : null;
-      rows[r].className = 'row';
+      rows[r].className = 'row' + (r >= maxTries() ? ' locked' : '');
       for (let c = 0; c < LEN; c++) {
         const t = tiles[c];
         const ch = g ? g[c] : (r === state.guesses.length ? (current[c] || '') : '');
@@ -390,15 +402,29 @@ const WORDS=[["წიგნი","book"],["სახლი","house"],["ძაღ�
     return null;
   }
 
+  const ORD_AT = ['პირველ', 'მეორე', 'მესამე', 'მეოთხე', 'მეხუთე'];
+  function expertError(guess) {
+    const g = [...guess], inAnswer = new Set(state.answer);
+    for (const prev of state.guesses) {
+      const res = score(prev, state.answer), p = [...prev];
+      for (let i = 0; i < LEN; i++) {
+        if (res[i] === 'present' && g[i] === p[i]) return `„${p[i]}“ ${ORD_AT[i]} ადგილზე ვერ იქნება`;
+      }
+      for (const ch of p) if (!inAnswer.has(ch) && g.includes(ch)) return `„${ch}“ სიტყვაში არ არის`;
+    }
+    return null;
+  }
+
   function submit() {
     if (current.length < LEN) { toast('ასოები არ კმარა'); shake(); return; }
     if (strict && !DICT.has(current) && (VALID ? !VALID.has(current) : false)) { toast('სიტყვა სიაში არ არის'); shake(); return; }
-    if (hard) { const err = hardModeError(current); if (err) { toast(err, 2000); shake(); return; } }
-    if (state.guesses.length === 0) state.hard = hard;
+    const lvl = gameLevel();
+    if (lvl >= 1) { const err = hardModeError(current) || (lvl === 2 && expertError(current)); if (err) { toast(err, 2000); shake(); return; } }
+    if (state.guesses.length === 0) { state.level = level; state.hard = level >= 1; }
     const guess = current, rowIdx = state.guesses.length, res = score(guess, state.answer);
     state.guesses.push(guess); current = '';
     state.won = guess === state.answer;
-    state.done = state.won || state.guesses.length === TRIES;
+    state.done = state.won || state.guesses.length >= maxTries();
     if (state.done) recordResult();
     save();
     busy = true;
@@ -481,7 +507,7 @@ const WORDS=[["წიგნი","book"],["სახლი","house"],["ძაღ�
 
   function shareText() {
     const em = { correct: '🟩', present: '🟨', absent: '⬛' };
-    const head = `ხუთი ასო ${state.mode === 'daily' ? '№' + (state.day + 1) : '(სავარჯიშო)'} ${state.won ? state.guesses.length : 'X'}/${TRIES}${state.hard ? '*' : ''}`;
+    const head = `ხუთი ასო ${state.mode === 'daily' ? '№' + (state.day + 1) : '(სავარჯიშო)'} ${state.won ? state.guesses.length : 'X'}/${maxTries()}${'*'.repeat(gameLevel())}`;
     return head + '\n\n' + state.guesses.map(g => score(g, state.answer).map(r => em[r]).join('')).join('\n');
   }
 
@@ -501,17 +527,20 @@ const WORDS=[["წიგნი","book"],["სახლი","house"],["ძაღ�
   $('btn-help').onclick = () => $('dlg-help').showModal();
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
   document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
-  $('opt-hard').checked = hard;
-  $('opt-hard').onchange = e => {
-    if (e.target.checked && state.guesses.length > 0 && !state.done) {
-      e.target.checked = false;
-      toast('რთული რეჟიმის ჩართვა მხოლოდ თამაშის დასაწყისშია შესაძლებელი', 2600);
+  const syncLevelRadios = () => { const r = $('lvl-' + level); if (r) r.checked = true; };
+  syncLevelRadios();
+  document.querySelectorAll('input[name="level"]').forEach(r => r.onchange = () => {
+    const next = Number(r.value);
+    const inProgress = state.guesses.length > 0 && !state.done;
+    if (inProgress && next > gameLevel()) {
+      syncLevelRadios();
+      toast('უფრო რთული დონე მხოლოდ თამაშის დასაწყისში ირჩევა', 2600);
       return;
     }
-    hard = e.target.checked; store.set('hard', hard);
-    if (!hard && !state.done) { state.hard = false; save(); }
-    updateModeLine();
-  };
+    level = next; store.set('level', level);
+    if (inProgress) { state.level = level; state.hard = level >= 1; save(); }
+    renderAll(); updateModeLine();
+  });
   $('opt-strict').checked = strict;
   $('opt-strict').onchange = e => { strict = e.target.checked; store.set('dictCheck', strict); };
 
