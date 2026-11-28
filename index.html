@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ხუთი ასო</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;600;800&family=Noto+Serif+Georgian:wght@700;900&display=swap">
+<style>
+html,body{margin:0}
+img{max-width:100%}
+[hidden]{display:none!important}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+/* Layout: one-screen game column — header, 6×5 board, Georgian keyboard pinned to the bottom. */
+:root {
+  --bg: #eef0ed;
+  --surface: #ffffff;
+  --fg: #1e2420;
+  --muted: #687068;
+  --line: #c9cec7;
+  --key: #d9ddd6;
+  --wine: #7d1d3a;
+  --correct: #4c7a3b;   /* vine leaf */
+  --present: #c79a1e;   /* churchkhela amber */
+  --absent: #7c837c;
+  --on-color: #ffffff;
+  --font-display: "Noto Serif Georgian", "Sylfaen", serif;
+  --font-ui: "Noto Sans Georgian", "Sylfaen", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #161314; --surface: #221d1f; --fg: #ece8e9; --muted: #9c9497; --line: #3d3538; --key: #4a4245;
+  --wine: #e07a96; --correct: #568a43; --present: #b88f1c; --absent: #3d3739; color-scheme: dark;
+}}
+:root[data-theme="dark"] {
+  --bg: #161314; --surface: #221d1f; --fg: #ece8e9; --muted: #9c9497; --line: #3d3538; --key: #4a4245;
+  --wine: #e07a96; --correct: #568a43; --present: #b88f1c; --absent: #3d3739; color-scheme: dark;
+}
+html, body { height: 100%; }
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font-ui);
+  display: flex; flex-direction: column; overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+}
+.app {
+  flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 520px; margin: 0 auto; min-height: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 10px; box-sizing: border-box;
+}
+header {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  padding-block: 10px; border-bottom: 1px solid var(--line);
+}
+header h1 {
+  margin: 0; font-family: var(--font-display); font-weight: 900; font-size: 1.7rem; color: var(--wine);
+  letter-spacing: .02em; line-height: 1.2;
+}
+header h1 small { display: block; font-family: var(--font-ui); font-weight: 600; font-size: .62rem; color: var(--muted); text-align: center; letter-spacing: .14em; text-transform: uppercase; }
+.hgroup { display: flex; gap: 4px; }
+.hgroup.right { justify-content: flex-end; }
+.icon-btn {
+  background: none; border: 0; color: var(--fg); width: 38px; height: 38px; border-radius: 8px;
+  display: grid; place-items: center; cursor: pointer;
+}
+.icon-btn:hover { background: var(--key); }
+.icon-btn:focus-visible, .key:focus-visible, .btn:focus-visible { outline: 2px solid var(--wine); outline-offset: 2px; }
+.icon-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.mode {
+  text-align: center; font-size: .78rem; color: var(--muted); padding-top: 8px; min-height: 1.2em;
+}
+.mode b { color: var(--fg); font-weight: 600; }
+
+.board-wrap { flex: 1; display: grid; place-items: center; min-height: 0; padding-block: 8px; overflow: hidden; }
+.board {
+  display: grid; grid-template-rows: repeat(7, 1fr); gap: 6px;
+  height: min(100%, 450px); aspect-ratio: 5 / 7; max-width: 100%;
+}
+.row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.row.shake { animation: shake .5s; }
+.tile {
+  border: 2px solid var(--line); display: grid; place-items: center;
+  font-weight: 800; font-size: clamp(1.4rem, 5.5vh, 2.1rem); line-height: 1; user-select: none;
+  background: var(--surface); color: var(--fg); border-radius: 3px; min-height: 0;
+}
+.tile.filled { border-color: var(--muted); animation: pop .1s; }
+.tile.correct, .tile.present, .tile.absent { color: var(--on-color); border-color: transparent; }
+.tile.correct { background: var(--correct); }
+.tile.present { background: var(--present); }
+.tile.absent { background: var(--absent); }
+.tile.flip { animation: flip .5s ease-in-out both; }
+.row.win .tile { animation: bounce .5s ease both; }
+
+.keyboard { display: flex; flex-direction: column; gap: 6px; user-select: none; }
+.krow { display: flex; gap: 4px; justify-content: center; }
+.key {
+  flex: 1 1 0; min-width: 0; height: 54px; border: 0; border-radius: 5px; background: var(--key); color: var(--fg);
+  font-family: var(--font-ui); font-weight: 600; font-size: 1.1rem; cursor: pointer; padding: 0;
+  display: grid; place-items: center; position: relative;
+}
+.key small { position: absolute; top: 3px; right: 4px; font-size: .55rem; color: var(--muted); font-family: system-ui, sans-serif; font-weight: 400; }
+.key.wide { flex: 1.6 1 0; font-size: .74rem; }
+.key.wide svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.key.correct, .key.present, .key.absent { color: var(--on-color); }
+.key.correct small, .key.present small, .key.absent small { color: rgba(255,255,255,.7); }
+.key.correct { background: var(--correct); }
+.key.present { background: var(--present); }
+.key.absent { background: var(--absent); }
+.key:active { filter: brightness(.9); }
+
+.toast-zone { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 76px); left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; z-index: 30; }
+.toast { background: var(--fg); color: var(--bg); font-weight: 600; padding: 10px 16px; border-radius: 6px; font-size: .92rem; transition: opacity .3s; }
+
+dialog {
+  border: 0; border-radius: 12px; background: var(--surface); color: var(--fg); padding: 0;
+  width: min(440px, calc(100vw - 32px)); max-height: calc(100vh - 48px); box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+dialog::backdrop { background: rgba(10, 8, 9, .55); }
+.dlg { padding: 22px 22px 24px; display: flex; flex-direction: column; gap: 14px; position: relative; }
+.dlg h2 { margin: 0; font-family: var(--font-display); font-size: 1.35rem; color: var(--wine); text-wrap: balance; }
+.dlg h3 { margin: 4px 0 0; font-size: .74rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.dlg p { margin: 0; line-height: 1.55; }
+.dlg .en { color: var(--muted); font-size: .85rem; }
+.close { position: absolute; top: 10px; right: 10px; }
+.example { display: grid; grid-template-columns: repeat(5, 40px); gap: 4px; }
+.example .tile { font-size: 1.3rem; height: 40px; }
+.legend { display: flex; flex-direction: column; gap: 6px; font-size: .92rem; }
+.legend span.sw { display: inline-block; width: 14px; height: 14px; border-radius: 2px; vertical-align: -2px; margin-right: 6px; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; text-align: center; }
+.stats b { display: block; font-size: 1.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.stats span { font-size: .72rem; color: var(--muted); }
+.dist { display: flex; flex-direction: column; gap: 4px; font-variant-numeric: tabular-nums; font-size: .85rem; }
+.dist div { display: grid; grid-template-columns: 14px 1fr; gap: 6px; align-items: center; }
+.dist i { font-style: normal; background: var(--absent); color: var(--on-color); text-align: right; padding: 2px 6px; min-width: 8px; border-radius: 2px; font-weight: 600; }
+.dist i.hl { background: var(--correct); }
+.answer { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.answer strong { font-size: 1.5rem; font-weight: 800; letter-spacing: .06em; }
+.answer em { color: var(--muted); font-style: normal; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  flex: 1 1 140px; border: 0; border-radius: 8px; padding: 12px 14px; font-family: var(--font-ui); font-weight: 700; font-size: .95rem; cursor: pointer;
+  background: var(--key); color: var(--fg);
+}
+.btn.primary { background: var(--correct); color: var(--on-color); }
+.countdown { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.opt { display: flex; gap: 10px; align-items: flex-start; font-size: .92rem; line-height: 1.4; cursor: pointer; }
+.opt input { margin-top: 3px; accent-color: var(--correct); width: 16px; height: 16px; }
+
+@keyframes pop { 50% { transform: scale(1.1); } }
+@keyframes flip { 0% { transform: rotateX(0); } 50% { transform: rotateX(90deg); } 100% { transform: rotateX(0); } }
+@keyframes shake { 10%,90% { transform: translateX(-2px); } 20%,80% { transform: translateX(4px); } 30%,50%,70% { transform: translateX(-6px); } 40%,60% { transform: translateX(6px); } }
+@keyframes bounce { 0%,100% { transform: translateY(0); } 40% { transform: translateY(-18px); } 70% { transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .tile, .row { animation: none !important; } }
+@media (max-height: 640px) { .key { height: 46px; } header h1 { font-size: 1.4rem; } }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="hgroup">
+      <button class="icon-btn" id="btn-help" aria-label="როგორ ვითამაშოთ"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.2a2.8 2.8 0 0 1 5.4 1c0 1.9-2.7 2.4-2.7 4"/><path d="M12 17.4h.01"/></svg></button>
+    </div>
+    <h1>ხუთი ასო<small>Georgian Wordle</small></h1>
+    <div class="hgroup right">
+      <button class="icon-btn" id="btn-new" aria-label="ახალი სავარჯიშო სიტყვა"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+      <button class="icon-btn" id="btn-stats" aria-label="სტატისტიკა"><svg viewBox="0 0 24 24"><path d="M5 20V12M12 20V5M19 20v-9"/></svg></button>
+    </div>
+  </header>
+  <div class="mode" id="mode"></div>
+  <div class="board-wrap"><div class="board" id="board"></div></div>
+  <div class="keyboard" id="keyboard"></div>
+</div>
+<div class="toast-zone" id="toasts" aria-live="polite"></div>
+
+<dialog id="dlg-help">
+  <div class="dlg">
+    <button class="icon-btn close" data-close aria-label="დახურვა"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2>როგორ ვითამაშოთ</h2>
+    <p>გამოიცანი ხუთასოიანი ქართული სიტყვა შვიდ ცდაში. ყოველი ცდის შემდეგ უჯრების ფერი გეტყვის, რამდენად ახლოს ხარ.</p>
+    <p class="en">Guess the five-letter Georgian word in seven tries. Tile colours show how close each guess was.</p>
+    <div class="example" aria-hidden="true">
+      <div class="tile correct">ღ</div><div class="tile">ვ</div><div class="tile present">ი</div><div class="tile absent">ნ</div><div class="tile">ო</div>
+    </div>
+    <div class="legend">
+      <div><span class="sw" style="background:var(--correct)"></span><b>ღ</b> სიტყვაშია და სწორ ადგილასაა</div>
+      <div><span class="sw" style="background:var(--present)"></span><b>ი</b> სიტყვაშია, მაგრამ სხვა ადგილას</div>
+      <div><span class="sw" style="background:var(--absent)"></span><b>ნ</b> სიტყვაში საერთოდ არ არის</div>
+    </div>
+    <h3>კლავიატურა</h3>
+    <p class="en">Type with a Georgian layout, or with Latin keys: the small letter on each key is its standard Georgian (KA) mapping. Shift + W R T S J Z C gives ჭ ღ თ შ ჟ ძ ჩ.</p>
+    <h3>პარამეტრები</h3>
+    <label class="opt"><input type="checkbox" id="opt-strict"> <span>მხოლოდ ლექსიკონის სიტყვები<br><span class="en">Only accept real words as guesses, checked against about 8,800 five-letter Georgian words. Turn this off to allow any five letters.</span></span></label>
+    <p class="en">A new daily word appears at midnight, drawn from 442 common words. The ↻ button starts an unlimited practice round.</p>
+    <p class="en" style="font-size:.75rem">Guess dictionary: Georgian Hunspell word list by Gabriel Margiani, from word lists by Dato Bumbeishvili (MIT) and Kevin Scannell’s Crúbadán project (CC BY 4.0).</p>
+  </div>
+</dialog>
+
+<dialog id="dlg-stats">
+  <div class="dlg">
+    <button class="icon-btn close" data-close aria-label="დახურვა"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <h2 id="end-title">სტატისტიკა</h2>
+    <div class="answer" id="end-answer" hidden></div>
+    <div class="stats" id="stats"></div>
+    <h3>ცდების განაწილება</h3>
+    <div class="dist" id="dist"></div>
+    <div class="countdown" id="countdown"></div>
+    <div class="actions">
+      <button class="btn primary" id="btn-share" hidden>გაზიარება</button>
+      <button class="btn" id="btn-practice">სავარჯიშო რაუნდი</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const WORDS=[["წიგნი","book"],["სახლი","house"],["ძაღლი","dog"],["ცხენი","horse"],["თევზი","fish"],["ძროხა","cow"],["ვაშლი","apple"],["ღვინო","wine"],["ყველი","cheese"],["თაფლი","honey"],["წყალი","water"],["ჰაერი","air"],["ხეობა","gorge; valley"],["ქვიშა","sand"],["წვიმა","rain"],["თოვლი","snow"],["კვირა","week; Sunday"],["საათი","clock; hour"],["სკოლა","school"],["სკამი","chair"],["ოთახი","room"],["ბანკი","bank"],["ოჯახი","family"],["შვილი","child(son/daughter)"],["ბებია","grandmother"],["ბაბუა","grandfather"],["ქმარი","husband"],["ხალხი","people"],["თვალი","eye"],["კბილი","tooth"],["ძვალი","bone"],["ზურგი","back"],["მხარი","shoulder; side"],["მუხლი","knee"],["ცეკვა","dance"],["ფილმი","film"],["ლექსი","poem"],["ბურთი","ball"],["მგელი","wolf"],["დათვი","bear"],["მელია","fox"],["ირემი","deer"],["გველი","snake"],["თაგვი","mouse"],["სპილო","elephant"],["ობობა","spider"],["ყვავი","crow"],["ფიჭვი","pine"],["ნაძვი","fir; spruce"],["ვარდი","rose"],["თხილი","hazelnut"],["ლეღვი","fig"],["ატამი","peach"],["ნესვი","melon"],["კიტრი","cucumber"],["ხახვი","onion"],["ნიორი","garlic"],["ლობიო","beans"],["ხორცი","meat"],["ფხალი","pkhali(vegetable-walnut dish)"],["არაყი","vodka"],["სუფრა","feast table"],["თეფში","plate"],["კოვზი","spoon"],["ქვაბი","pot"],["ბოთლი","bottle"],["ხმალი","sword"],["ისარი","arrow"],["რკინა","iron"],["თეთრი","white"],["ლურჯი","blue"],["კარგი","good"],["ახალი","new"],["ძველი","old"],["ცხელი","hot"],["თბილი","warm"],["მოკლე","short"],["მძიმე","heavy"],["მწარე","bitter"],["მჟავე","sour"],["სუფთა","clean"],["სუსტი","weak"],["სველი","wet"],["ბნელი","dark"],["სავსე","full"],["ექვსი","six"],["შვიდი","seven"],["ათასი","thousand"],["კუთხე","corner"],["ფორმა","form; shape"],["საქმე","matter; work"],["შრომა","labour"],["ცოდნა","knowledge"],["იმედი","hope"],["ბრაზი","anger"],["კოცნა","kiss"],["ფიქრი","thought"],["გმირი","hero"],["მტერი","enemy"],["დროშა","flag"],["ჰიმნი","anthem"],["ფოსტა","post office"],["ლამპა","lamp"],["სარკე","mirror"],["ტორტი","cake"],["ძეხვი","sausage"],["ფარდა","curtain"],["კოშკი","tower"],["ტალღა","wave"],["წყარო","spring; source"],["ჭაობი","swamp"],["ტყავი","leather"],["ბეწვი","fur"],["თესლი","seed"],["ფესვი","root"],["ნისლი","fog"],["ყინვა","frost"],["სიცხე","heat; fever"],["ტბორი","pond"],["ძრავა","engine"],["ურემი","ox-cart"],["ექიმი","doctor"],["გლეხი","peasant"],["ზეიმი","celebration"],["მარტი","March"],["მაისი","May"],["ჩანგი","harp"],["ხერხი","saw; method"],["ჯაჭვი","chain"],["კლიტე","lock"],["ჩანთა","bag"],["ვედრო","bucket"],["ბარგი","luggage"],["ნემსი","needle"],["ქოლგა","umbrella"],["წინდა","sock"],["შუბლი","forehead"],["წარბი","eyebrow"],["წვერი","beard; tip"],["ტვინი","brain"],["ნერვი","nerve"],["ჯილდო","award"],["ბზარი","crack"],["ბროლი","crystal"],["ფიფქი","snowflake"],["ცვარი","dew"],["ხავსი","moss"],["ეკალი","thorn"],["ბუჩქი","bush"],["ბამბა","cotton"],["კუნთი","muscle"],["აგური","brick"],["სვეტი","column"],["ლოცვა","prayer"],["ჯვარი","cross"],["ცირკი","circus"],["ოპერა","opera"],["რადიო","radio"],["მარკა","stamp; brand"],["ცარცი","chalk"],["ციფრი","digit"],["ქურდი","thief"],["ცურვა","swimming"],["ნარდი","backgammon"],["ბანქო","playing cards"],["ფსონი","bet; stake"],["ხარჯი","expense"],["თანხა","sum of money"],["ყანწი","drinking horn"],["ლხინი","merriment"],["ქეიფი","feast; party"],["რიტმი","rhythm"],["ზუთხი","sturgeon"],["ხამსა","anchovy"],["მწერი","insect"],["თოლია","seagull"],["ლეკვი","puppy"],["კვიცი","foal"],["ჯიხვი","ibex"],["არჩვი","chamois"],["თახვი","beaver"],["ციყვი","squirrel"],["ზებრა","zebra"],["ჟანგი","rust"],["ჰანგი","melody"],["ზვავი","avalanche"],["ბაღჩა","garden"],["კვერი","small round bread"],["მჭადი","cornbread"],["აჯიკა","ajika(spicy paste)"],["ხარჩო","kharcho(soup)"],["ქინძი","coriander"],["პიტნა","mint"],["ძმარი","vinegar"],["ფრენა","flight"],["ხატვა","drawing"],["რბენა","running"],["სროლა","shooting"],["დგომა","standing"],["ჯდომა","sitting"],["ძებნა","search"],["ქსოვა","knitting"],["კერვა","sewing"],["თესვა","sowing"],["ყიდვა","buying"],["ტყვია","bullet; lead"],["აბანო","bathhouse"],["ავეჯი","furniture"],["ალალი","honest; rightful"],["ამაყი","proud"],["არმია","army"],["ასაკი","age"],["ატომი","atom"],["აფიშა","poster"],["აქცია","share; campaign"],["აღქმა","perception"],["აწმყო","the present"],["ახსნა","explanation"],["ბევრი","many; much"],["ბგერა","sound"],["ბინდი","twilight"],["ბირჟა","stock exchange"],["ბიძგი","push; impulse"],["ბლოკი","block"],["ბრალი","guilt; fault"],["ბურჯი","pillar"],["გალია","cage"],["გარსი","shell; covering"],["გეგმა","plan"],["გენია","genius"],["გერბი","coat of arms"],["გვარი","surname"],["გირჩი","pinecone"],["გლოვა","mourning"],["გოგრა","pumpkin"],["გრამი","gram"],["გროვა","heap"],["გუნდი","team; choir"],["დარდი","grief"],["დაცვა","protection"],["დაფნა","laurel"],["დიეტა","diet"],["დისკი","disc"],["დრამა","drama"],["დუეტი","duet"],["ეთიკა","ethics"],["ეპოსი","epic"],["ეპოქა","epoch"],["ეტაპი","stage; phase"],["ვიწრო","narrow"],["ვნება","passion"],["ზიანი","harm"],["ზიზღი","disgust"],["თაობა","generation"],["თასმა","strap; shoelace"],["იგავი","parable"],["იახტა","yacht"],["იჯარა","lease; rent"],["კადრი","frame; shot"],["კენჭი","pebble"],["კერპი","idol"],["კერძი","dish (food)"],["კვალი","trace; footprint"],["კლასი","class"],["კლუბი","club"],["კრება","assembly"],["კრემი","cream"],["კურსი","course"],["ლინზა","lens"],["ლიტრი","litre"],["ლუკმა","morsel"],["მაგია","magic"],["მადლი","grace"],["მავნე","harmful"],["მატჩი","match (sport)"],["მდელო","meadow"],["მეათე","tenth"],["მეორე","second"],["მზერა","gaze"],["მთელი","whole"],["მისია","mission"],["მოწმე","witness"],["მრუდე","crooked"],["მუნჯი","mute"],["მუყაო","cardboard"],["მუშტი","fist"],["მცირე","small; minor"],["მძივი","bead"],["მხეცი","beast"],["ნდობა","trust"],["ნეკნი","rib"],["ნერგი","seedling"],["ნესტი","damp"],["ნივთი","thing; object"],["ნიავი","breeze"],["ნორმა","norm"],["ობოლი","orphan"],["ოფისი","office"],["პალმა","palm tree"],["პარკი","park; bag"],["პიესა","play (theatre)"],["პოემა","long poem"],["პოეტი","poet"],["პრესა","press"],["პროზა","prose"],["ჟანრი","genre"],["ჟესტი","gesture"],["რაზმი","squad"],["რანგი","rank"],["რბილი","soft"],["რგოლი","ring; link"],["რთული","difficult"],["რითმა","rhyme"],["რისკი","risk"],["რკალი","arc"],["რძალი","daughter-in-law"],["რჩევა","advice"],["საბჭო","council"],["საიტი","website"],["სევდა","sorrow"],["სერია","series"],["სესხი","loan"],["სითბო","warmth"],["სითხე","liquid"],["სკალა","scale"],["სმენა","hearing"],["სრული","complete"],["სტილი","style"],["სფერო","sphere"],["სქემა","scheme"],["სცენა","stage; scene"],["სწორი","straight; correct"],["სხივი","ray"],["ტახტი","throne"],["ტესტი","test"],["ტყუპი","twin"],["უნარი","ability"],["ფაქტი","fact"],["ფერმა","farm"],["ფირმა","firm; company"],["ფლორა","flora"],["ფონდი","fund"],["ფრაზა","phrase"],["ფუნჯი","brush"],["ქაოსი","chaos"],["ქარვა","amber"],["ქერქი","bark; crust"],["ქიმია","chemistry"],["ქსელი","net; network"],["ქუსლი","heel"],["ქცევა","behaviour"],["ღელვა","excitement; agitation"],["ღერძი","axis"],["ღვედი","belt; strap"],["ღირსი","worthy"],["ყალბი","fake"],["ყველა","everyone"],["ყლუპი","sip"],["შაირი","verse"],["შვება","relief"],["შიფრი","cipher"],["შტაბი","headquarters"],["შტატი","state"],["შფოთი","anxiety"],["შხამი","venom"],["ჩარჩო","frame"],["ჩექმა","boot"],["ჩვევა","habit"],["ჩქარი","fast"],["ჩხირი","stick"],["ჩხუბი","fight; quarrel"],["ციკლი","cycle"],["ცნება","concept"],["ცნობა","notice; information"],["ცოდვა","sin"],["ცოცხი","broom"],["ცხადი","clear; obvious"],["ცხიმი","fat"],["ძეგლი","monument"],["ძვირი","expensive"],["ძნელი","hard; difficult"],["ძმობა","brotherhood"],["წევრი","member"],["წვეთი","drop"],["წვენი","juice"],["წნევა","pressure"],["წყენა","resentment"],["ჭრილი","cut; slit"],["ჭუჭყი","dirt"],["ხარკი","tribute"],["ხედვა","vision"],["ხველა","cough"],["ხიბლი","charm"],["ხმელი","dry"],["ხონჩა","tray"],["ხრამი","ravine"],["ხრეში","gravel"],["ხრიკი","trick"],["ხროვა","pack (of animals)"],["ხურმა","persimmon"],["ხშირი","frequent; dense"],["ჯგუფი","group"],["ჩლიქი","hoof"],["წვივი","shin"],["ღაწვი","cheek"],["ტერფი","foot; sole"],["ულაყი","stallion"],["ავაზა","leopard"],["სრუტე","strait"],["ტანკი","tank"],["ნაღმი","landmine"],["დეიდა","aunt (mother's sister)"],["შინდი","cornelian cherry"],["მოცვი","blueberry"],["კომში","quince"],["შვრია","oats"],["ჭვავი","rye"],["ხორხი","larynx"],["შამბი","thicket"],["წაბლი","chestnut"],["იფანი","ash tree"],["ქაცვი","sea buckthorn"],["შაშვი","blackbird"],["ყანჩა","heron"],["კობრი","carp"],["ბზიკი","wasp"],["ვერძი","ram"],["პანდა","panda"],["თუნგი","jug"],["ლეიბი","mattress"],["შოლტი","whip"],["ბომბი","bomb"],["ტაქსი","taxi"],["ზურნა","zurna (wind instrument)"],["პიანო","piano"],["დაირა","tambourine"],["ბაიტი","byte"],["ფაილი","file"],["ვიდეო","video"],["აუდიო","audio"],["მაუსი","computer mouse"],["ბალღი","small child"]];
+(() => {
+  const LEN = 5, TRIES = 7;
+  const LETTERS = 'აბგდევზთიკლმნოპჟრსტუფქღყშჩცძწჭხჯჰ';
+  const ROWS = [
+    ['ქ','წ','ჭ','ე','რ','ღ','ტ','თ','ყ','უ','ი','ო','პ'],
+    ['ა','ს','შ','დ','ფ','გ','ჰ','ჯ','ჟ','კ','ლ'],
+    ['ENTER','ზ','ძ','ხ','ც','ჩ','ვ','ბ','ნ','მ','BACK'],
+  ];
+  // Standard Georgian (KA) layout on a Latin keyboard
+  const LATIN = { q:'ქ',w:'წ',e:'ე',r:'რ',t:'ტ',y:'ყ',u:'უ',i:'ი',o:'ო',p:'პ',a:'ა',s:'ს',d:'დ',f:'ფ',g:'გ',h:'ჰ',j:'ჯ',k:'კ',l:'ლ',z:'ზ',x:'ხ',c:'ც',v:'ვ',b:'ბ',n:'ნ',m:'მ',
+                  W:'ჭ',R:'ღ',T:'თ',S:'შ',J:'ჟ',Z:'ძ',C:'ჩ' };
+  const HINT = {}; for (const [k, v] of Object.entries(LATIN)) HINT[v] = k === k.toLowerCase() ? k : '⇧' + k;
+  const DICT = new Map(WORDS);
+  let VALID = null; // full dictionary, loaded from guesses.txt
+  fetch('guesses.txt').then(r => r.ok ? r.text() : Promise.reject()).then(s => {
+    const set = new Set(); const a = [...s];
+    for (let i = 0; i + LEN <= a.length; i += LEN) set.add(a.slice(i, i + LEN).join(''));
+    VALID = set;
+  }).catch(() => {});
+  const EPOCH = Date.UTC(2026, 0, 1);
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('xuti-aso:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('xuti-aso:' + k, JSON.stringify(v)); } catch {} },
+  };
+
+  const dayNumber = () => { const n = new Date(); return Math.floor((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - EPOCH) / 864e5); };
+  const dailyWord = d => WORDS[((d * 37 + 11) % WORDS.length + WORDS.length) % WORDS.length][0];
+
+  let state;      // { mode, day, answer, guesses: [], done, won }
+  let current = '';
+  let busy = false;
+  let strict = store.get('dictCheck', true);
+
+  const $ = id => document.getElementById(id);
+  const boardEl = $('board'), kbEl = $('keyboard');
+
+  // ---------- build UI ----------
+  for (let r = 0; r < TRIES; r++) {
+    const row = document.createElement('div'); row.className = 'row';
+    for (let c = 0; c < LEN; c++) { const t = document.createElement('div'); t.className = 'tile'; row.appendChild(t); }
+    boardEl.appendChild(row);
+  }
+  for (const r of ROWS) {
+    const row = document.createElement('div'); row.className = 'krow';
+    for (const k of r) {
+      const b = document.createElement('button'); b.className = 'key'; b.dataset.key = k; b.type = 'button';
+      if (k === 'ENTER') { b.classList.add('wide'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 5v7a3 3 0 0 1-3 3H5"/><path d="M9 11l-4 4 4 4"/></svg>'; b.setAttribute('aria-label', 'შეყვანა'); }
+      else if (k === 'BACK') { b.classList.add('wide'); b.setAttribute('aria-label', 'წაშლა'); b.innerHTML = '<svg viewBox="0 0 24 24"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-6 6M11 9l6 6"/></svg>'; }
+      else { b.innerHTML = k + (HINT[k] ? `<small>${HINT[k]}</small>` : ''); }
+      row.appendChild(b);
+    }
+    kbEl.appendChild(row);
+  }
+
+  // ---------- logic ----------
+  function score(guess, answer) {
+    const res = Array(LEN).fill('absent'), a = [...answer], g = [...guess], left = {};
+    for (let i = 0; i < LEN; i++) { if (g[i] === a[i]) res[i] = 'correct'; else left[a[i]] = (left[a[i]] || 0) + 1; }
+    for (let i = 0; i < LEN; i++) { if (res[i] !== 'correct' && left[g[i]]) { res[i] = 'present'; left[g[i]]--; } }
+    return res;
+  }
+
+  function newGame(mode) {
+    const day = dayNumber();
+    if (mode === 'daily') {
+      const saved = store.get('daily', null);
+      state = saved && saved.day === day ? saved : { mode, day, answer: dailyWord(day), guesses: [], done: false, won: false };
+    } else {
+      let w; do { w = WORDS[Math.floor(Math.random() * WORDS.length)][0]; } while (w === dailyWord(day) && WORDS.length > 1);
+      state = { mode, day, answer: w, guesses: [], done: false, won: false };
+    }
+    current = '';
+    renderAll();
+    updateModeLine();
+  }
+
+  function save() { if (state.mode === 'daily') store.set('daily', state); }
+
+  function updateModeLine() {
+    $('mode').innerHTML = state.mode === 'daily'
+      ? `დღის სიტყვა <b>№${state.day + 1}</b>`
+      : `სავარჯიშო რაუნდი · <a href="#" id="back-daily" style="color:var(--wine)">დღის სიტყვაზე დაბრუნება</a>`;
+    const back = $('back-daily'); if (back) back.onclick = e => { e.preventDefault(); newGame('daily'); };
+  }
+
+  function renderAll() {
+    const rows = boardEl.children;
+    for (let r = 0; r < TRIES; r++) {
+      const tiles = rows[r].children, g = state.guesses[r];
+      const res = g ? score(g, state.answer) : null;
+      rows[r].className = 'row';
+      for (let c = 0; c < LEN; c++) {
+        const t = tiles[c];
+        const ch = g ? g[c] : (r === state.guesses.length ? (current[c] || '') : '');
+        t.textContent = ch; t.className = 'tile' + (res ? ' ' + res[c] : ch ? ' filled' : '');
+      }
+    }
+    paintKeys();
+  }
+
+  function paintKeys() {
+    const rank = { absent: 1, present: 2, correct: 3 }, best = {};
+    for (const g of state.guesses) {
+      const res = score(g, state.answer);
+      [...g].forEach((ch, i) => { if (!best[ch] || rank[res[i]] > rank[best[ch]]) best[ch] = res[i]; });
+    }
+    kbEl.querySelectorAll('.key').forEach(k => {
+      k.classList.remove('correct', 'present', 'absent');
+      if (best[k.dataset.key]) k.classList.add(best[k.dataset.key]);
+    });
+  }
+
+  function renderCurrent() {
+    const row = boardEl.children[state.guesses.length]; if (!row) return;
+    [...row.children].forEach((t, i) => {
+      const ch = current[i] || '';
+      if (t.textContent !== ch) { t.textContent = ch; t.className = 'tile' + (ch ? ' filled' : ''); }
+    });
+  }
+
+  function toast(msg, ms = 1600) {
+    const el = document.createElement('div'); el.className = 'toast'; el.textContent = msg;
+    $('toasts').appendChild(el);
+    setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, ms);
+  }
+
+  function shake() {
+    const row = boardEl.children[state.guesses.length];
+    row.classList.remove('shake'); void row.offsetWidth; row.classList.add('shake');
+  }
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function submit() {
+    if (current.length < LEN) { toast('ასოები არ კმარა'); shake(); return; }
+    if (strict && !DICT.has(current) && (VALID ? !VALID.has(current) : false)) { toast('სიტყვა სიაში არ არის'); shake(); return; }
+    const guess = current, rowIdx = state.guesses.length, res = score(guess, state.answer);
+    state.guesses.push(guess); current = '';
+    state.won = guess === state.answer;
+    state.done = state.won || state.guesses.length === TRIES;
+    if (state.done) recordResult();
+    save();
+    busy = true;
+    const tiles = boardEl.children[rowIdx].children, step = reduced ? 0 : 300;
+    [...tiles].forEach((t, i) => setTimeout(() => {
+      t.classList.add('flip');
+      setTimeout(() => { t.className = 'tile ' + res[i]; }, reduced ? 0 : 250);
+    }, i * step));
+    setTimeout(() => {
+      paintKeys(); busy = false;
+      if (state.won) {
+        const praise = ['გენიალურია!', 'შესანიშნავია!', 'ბრწყინვალეა!', 'ძალიან კარგია!', 'კარგია!', 'არაუშავს!', 'ძლივს! მაგრამ მოიგე!'];
+        toast(praise[rowIdx], 2000);
+        if (!reduced) { [...tiles].forEach((t, i) => { t.style.animationDelay = (i * 0.1) + 's'; }); boardEl.children[rowIdx].classList.add('win'); }
+        setTimeout(() => openStats(true), 1900);
+      } else if (state.done) {
+        toast(state.answer, 2600);
+        setTimeout(() => openStats(true), 1900);
+      }
+    }, LEN * step + 300);
+  }
+
+  function recordResult() {
+    if (state.mode !== 'daily') return;
+    const s = store.get('stats', { played: 0, wins: 0, streak: 0, best: 0, dist: [0,0,0,0,0,0,0], lastDay: null });
+    while (s.dist.length < TRIES) s.dist.push(0);
+    if (s.lastDay === state.day) return;
+    s.played++;
+    if (state.won) {
+      s.wins++; s.dist[state.guesses.length - 1]++;
+      s.streak = s.lastWinDay === state.day - 1 ? s.streak + 1 : 1;
+      s.lastWinDay = state.day; s.best = Math.max(s.best, s.streak);
+    } else s.streak = 0;
+    s.lastDay = state.day;
+    store.set('stats', s);
+  }
+
+  function input(key) {
+    if (busy || state.done) return;
+    if (key === 'ENTER') return submit();
+    if (key === 'BACK') { current = current.slice(0, -1); return renderCurrent(); }
+    if (LETTERS.includes(key) && current.length < LEN) { current += key; renderCurrent(); }
+  }
+
+  // ---------- dialogs ----------
+  let countdownTimer;
+  function openStats(fromEnd) {
+    const s = store.get('stats', { played: 0, wins: 0, streak: 0, best: 0, dist: [0,0,0,0,0,0,0] });
+    while (s.dist.length < TRIES) s.dist.push(0);
+    $('stats').innerHTML = [
+      [s.played, 'ნათამაშები'], [s.played ? Math.round(s.wins / s.played * 100) : 0, 'მოგება %'],
+      [s.streak, 'მიმდინარე სერია'], [s.best, 'საუკეთესო სერია'],
+    ].map(([n, l]) => `<div><b>${n}</b><span>${l}</span></div>`).join('');
+    const max = Math.max(1, ...s.dist);
+    const hl = state.mode === 'daily' && state.won ? state.guesses.length - 1 : -1;
+    $('dist').innerHTML = s.dist.map((n, i) => `<div><span>${i + 1}</span><i class="${i === hl ? 'hl' : ''}" style="width:${Math.max(7, n / max * 100)}%">${n}</i></div>`).join('');
+
+    const ans = $('end-answer');
+    if (state.done) {
+      const gloss = DICT.get(state.answer) || '';
+      $('end-title').textContent = state.won ? 'გამოიცანი!' : 'ამჯერად ვერა';
+      ans.innerHTML = `<strong>${state.answer}</strong><em>${gloss}</em>`;
+      ans.hidden = false;
+    } else { $('end-title').textContent = 'სტატისტიკა'; ans.hidden = true; }
+    $('btn-share').hidden = !state.done;
+    $('btn-practice').textContent = state.mode === 'daily' ? 'სავარჯიშო რაუნდი' : 'ახალი სიტყვა';
+
+    clearInterval(countdownTimer);
+    const tick = () => {
+      const n = new Date(), next = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+      const sec = Math.max(0, Math.floor((next - n) / 1000));
+      const p = x => String(x).padStart(2, '0');
+      $('countdown').textContent = `შემდეგი დღის სიტყვა: ${p(Math.floor(sec / 3600))}:${p(Math.floor(sec / 60) % 60)}:${p(sec % 60)}`;
+    };
+    tick(); countdownTimer = setInterval(tick, 1000);
+    $('dlg-stats').showModal();
+  }
+
+  function shareText() {
+    const em = { correct: '🟩', present: '🟨', absent: '⬛' };
+    const head = `ხუთი ასო ${state.mode === 'daily' ? '№' + (state.day + 1) : '(სავარჯიშო)'} ${state.won ? state.guesses.length : 'X'}/${TRIES}`;
+    return head + '\n\n' + state.guesses.map(g => score(g, state.answer).map(r => em[r]).join('')).join('\n');
+  }
+
+  $('btn-share').onclick = () => {
+    const text = shareText();
+    const fallback = () => {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch {}
+      ta.remove(); toast(ok ? 'შედეგი დაკოპირდა' : 'კოპირება ვერ მოხერხდა');
+    };
+    try { navigator.clipboard.writeText(text).then(() => toast('შედეგი დაკოპირდა'), fallback); } catch { fallback(); }
+  };
+  $('btn-practice').onclick = () => { $('dlg-stats').close(); newGame('practice'); };
+  $('btn-new').onclick = e => { e.currentTarget.blur(); newGame('practice'); toast('ახალი სავარჯიშო სიტყვა'); };
+  $('btn-stats').onclick = () => openStats(false);
+  $('btn-help').onclick = () => $('dlg-help').showModal();
+  document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+  document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+  $('opt-strict').checked = strict;
+  $('opt-strict').onchange = e => { strict = e.target.checked; store.set('dictCheck', strict); };
+
+  kbEl.addEventListener('click', e => { const k = e.target.closest('.key'); if (k) { input(k.dataset.key); k.blur(); } });
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    if (e.key === 'Enter') { e.preventDefault(); input('ENTER'); }
+    else if (e.key === 'Backspace') { e.preventDefault(); input('BACK'); }
+    else if (LETTERS.includes(e.key)) input(e.key);
+    else if (LATIN[e.key]) input(LATIN[e.key]);
+    else if (LATIN[e.key.toLowerCase()]) input(LATIN[e.key.toLowerCase()]);
+  });
+
+  newGame('daily');
+  if (!store.get('seenHelp', false)) { store.set('seenHelp', true); setTimeout(() => $('dlg-help').showModal(), 300); }
+  if (state.done) setTimeout(() => openStats(true), 400);
+})();
+</script>
+</body>
+</html>
